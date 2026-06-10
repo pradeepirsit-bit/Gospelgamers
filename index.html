@@ -1,363 +1,318 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bike Roar Rater - TFJS On-Device</title>
-    
-    <!-- Load TensorFlow.js -->
-    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
-    <!-- Load Teachable Machine Audio Extension (Handles complex FFT/Spectrogram math automatically) -->
-    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/speech-commands@0.4.0/dist/speech-commands.min.js"></script>
-
-    <style>
-        :root {
-            --primary: #ff4500;
-            --secondary: #222;
-            --bg: #0a0a0a;
-            --text: #ffffff;
-            --accent: #00ff7f;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            margin: 0;
-            text-align: center;
-        }
-
-        .container {
-            background-color: var(--secondary);
-            padding: 2.5rem;
-            border-radius: 20px;
-            box-shadow: 0 15px 40px rgba(255, 69, 0, 0.15);
-            width: 90%;
-            max-width: 450px;
-            position: relative;
-            overflow: hidden;
-        }
-
-        /* Top highlight bar */
-        .container::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0;
-            height: 5px;
-            background: linear-gradient(90deg, var(--primary), var(--accent));
-        }
-
-        h1 { margin-top: 0; color: var(--primary); text-transform: uppercase; letter-spacing: 2px; }
-        p { color: #aaaaaa; font-size: 0.95rem; margin-bottom: 25px; }
-
-        #record-btn {
-            background: linear-gradient(145deg, #ff5722, #e63e00);
-            color: white;
-            border: none;
-            border-radius: 50%;
-            width: 90px; height: 90px;
-            font-size: 32px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 8px 20px rgba(255, 69, 0, 0.4);
-            margin: 10px auto 25px auto;
-            display: flex; align-items: center; justify-content: center;
-        }
-
-        #record-btn:active { transform: scale(0.9); }
-        
-        #record-btn.recording {
-            background: #dc143c;
-            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
-        }
-
-        @keyframes pulse-ring {
-            0% { box-shadow: 0 0 0 0 rgba(220, 20, 60, 0.7); }
-            70% { box-shadow: 0 0 0 25px rgba(220, 20, 60, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(220, 20, 60, 0); }
-        }
-
-        /* Progress Bar for the 5s capture */
-        .progress-container { width: 100%; height: 6px; background: #333; border-radius: 3px; margin-bottom: 15px; display: none; overflow: hidden; }
-        .progress-bar { height: 100%; width: 0%; background: var(--primary); transition: width 0.1s linear; }
-
-        .results { display: none; animation: slideUp 0.5s ease-out forwards; border-top: 1px solid #333; padding-top: 20px; }
-        
-        @keyframes slideUp {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .score-box { background: rgba(0,0,0,0.4); padding: 15px; border-radius: 12px; margin-bottom: 15px; }
-        .score-display { font-size: 4rem; font-weight: 900; color: var(--accent); margin: 0; line-height: 1; text-shadow: 0 0 15px rgba(0,255,127,0.3); }
-        .bonus-text { font-size: 0.8rem; color: #ffeb3b; margin-top: 5px; }
-
-        .bike-badge {
-            display: inline-block; padding: 6px 12px; border-radius: 6px;
-            background: #333; font-weight: bold; font-size: 1.1rem; margin: 10px 0;
-            border-left: 4px solid var(--primary);
-        }
-
-        .trash-talk {
-            font-size: 1.1rem; font-style: italic; background: rgba(255,255,255,0.05);
-            padding: 15px; border-radius: 8px; margin-top: 10px; border: 1px solid #444;
-        }
-
-        #status { color: #888; font-size: 0.9rem; font-weight: 500; height: 20px; }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Gospel Gamers | Multiplayer Bible Games</title>
+  <link rel="manifest" id="manifestLink">
+  <meta name="theme-color" content="#1e2a36">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="Play 10 Bible games locally or online with friends! Pictionary, Charades, Jeopardy & more.">
+  <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', 'Segoe UI', system-ui, sans-serif; }
+    body { background: radial-gradient(circle at 10% 30%, #fbf7e8, #e9e0cf); min-height: 100vh; padding: 20px; }
+    .app-container { max-width: 1400px; margin: 0 auto; }
+    .site-header { text-align: center; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .logo { display: inline-flex; align-items: center; gap: 12px; background: rgba(30,42,54,0.85); backdrop-filter: blur(8px); padding: 8px 24px; border-radius: 100px; }
+    .logo-icon { font-size: 2rem; }
+    .logo-text { font-size: 1.8rem; font-weight: 800; background: linear-gradient(135deg, #FFE6B0, #F4B942); background-clip: text; -webkit-background-clip: text; color: transparent; }
+    .multiplayer-btn { background: #2c5f2d; color: white; padding: 10px 24px; border-radius: 60px; font-weight: bold; cursor: pointer; border: none; transition: 0.2s; }
+    .multiplayer-btn:hover { background: #1f4520; transform: scale(0.97); }
+    .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; margin-top: 20px; }
+    .game-card { background: rgba(255,255,245,0.95); border-radius: 36px; padding: 20px; cursor: pointer; transition: 0.2s; box-shadow: 0 10px 20px rgba(0,0,0,0.1); text-align: center; border: 1px solid rgba(244,185,66,0.4); }
+    .game-card:hover { transform: translateY(-6px); background: white; border-color: #f4b942; }
+    .game-icon { font-size: 2.8rem; }
+    .game-title { font-size: 1.4rem; font-weight: 700; color: #1e2a36; }
+    .game-desc { color: #5a6874; font-size: 0.85rem; margin-top: 6px; }
+    .game-container { background: #ffffffef; backdrop-filter: blur(4px); border-radius: 48px; padding: 28px 32px; display: none; animation: fade 0.2s; box-shadow: 0 20px 35px rgba(0,0,0,0.2); }
+    @keyframes fade { from { opacity:0; transform:scale(0.98);} to { opacity:1; transform:scale(1);} }
+    .back-btn { background: #1e2a36; color: white; border: none; padding: 8px 20px; border-radius: 40px; cursor: pointer; margin-bottom: 20px; font-weight: 600; }
+    .game-title-lg { font-size: 2rem; border-left: 7px solid #f4b942; padding-left: 20px; margin-bottom: 28px; color: #1e2a36; }
+    .flex-row { display: flex; flex-wrap: wrap; gap: 15px; align-items: center; margin: 16px 0; }
+    button, .btn-like { background: #f4b942; border: none; padding: 10px 24px; border-radius: 60px; font-weight: 700; cursor: pointer; transition: 0.1s; }
+    button:hover { background: #e09d2c; transform: scale(0.97); }
+    input, textarea { background: #fef8ed; border: 1px solid #e2d5bc; border-radius: 60px; padding: 10px 18px; outline: none; }
+    canvas { border-radius: 28px; background: #fffcf5; border: 2px solid #ecd9ae; max-width: 100%; }
+    .scoreboard { background: #1e2a36; color: #f9eec1; border-radius: 60px; padding: 6px 18px; display: inline-block; font-weight: bold; }
+    .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); display: flex; justify-content: center; align-items: center; z-index: 1000; visibility: hidden; }
+    .modal-content { background: white; border-radius: 48px; padding: 32px; max-width: 500px; width: 90%; text-align: center; }
+    footer { margin-top: 50px; text-align: center; color: #4f5e6b; border-top: 1px solid #ddd0b4; padding-top: 20px; }
+    @media (max-width: 700px) { .game-container { padding: 16px; } .game-title-lg { font-size: 1.5rem; } }
+  </style>
 </head>
 <body>
+<div class="app-container">
+  <div class="site-header">
+    <div class="logo"><span class="logo-icon">🎮✝️</span><span class="logo-text">Gospel Gamers</span></div>
+    <button id="openMultiplayerBtn" class="multiplayer-btn">🌐 Play Online (Multiplayer)</button>
+  </div>
+  <div id="mainMenu"><div class="game-grid" id="gameGrid"></div></div>
 
-    <div class="container">
-        <h1>Roar Rater</h1>
-        <p>100% On-Device AI Architecture</p>
-        
-        <button id="record-btn">🎤</button>
-        
-        <div class="progress-container" id="progress-container">
-            <div class="progress-bar" id="progress-bar"></div>
-        </div>
-        
-        <div id="status">Tap mic to load AI and record</div>
+  <!-- ===================== 10 GAME CONTAINERS ===================== -->
+  <div id="gamePictionary" class="game-container"><button class="back-btn" data-game="main">← Back</button><div class="game-title-lg">✏️ Bible Verse Pictionary</div><div><p><strong>Draw:</strong> <span id="pictionaryPhrase">Living Water</span></p><canvas id="drawCanvas" width="500" height="350"></canvas><div class="flex-row"><button id="clearCanvasBtn">🧽 Clear</button><input type="color" id="penColor" value="#2c3e4e"><button id="newPhraseBtn">🔄 New Phrase</button></div><div class="flex-row"><input id="pictionaryGuess" placeholder="Your guess"><button id="checkGuessBtn">🔍 Guess!</button><span id="guessFeedback"></span></div><p>Drawable: Living Water, Mustard Seed, Good Shepherd, Burning Bush, Dove & Olive Branch</p></div></div>
 
-        <div class="results" id="results-card">
-            <div class="score-box">
-                <div style="font-size: 0.9rem; color:#aaa; text-transform:uppercase; letter-spacing:1px;">Final Roar Score</div>
-                <div class="score-display" id="roar-score">0</div>
-                <div class="bonus-text" id="bonus-text">+0 Character Bonus</div>
-            </div>
-            
-            <div><span class="bike-badge" id="bike-class">Analyzing...</span></div>
-            <div class="trash-talk" id="trash-talk-text"></div>
-        </div>
+  <div id="gameCharades" class="game-container"><button class="back-btn" data-game="main">← Back</button><div class="game-title-lg">🎭 Scripture Charades</div><div class="flex-row"><video id="webcamCharades" width="300" height="200" autoplay playsinline style="border-radius:28px;"></video><button id="startCamCharades">📸 Start Webcam</button></div><div class="scoreboard">Score: <span id="charadesScore">0</span> | Timer: <span id="charadesTimer">00:00</span></div><p><strong>Act out:</strong> <span id="charadesWordDisplay">???</span></p><button id="revealWordBtn">🎬 Reveal Word</button><button id="nextCharadesWord">⏩ Next Word</button><div class="flex-row"><input id="charadesGuessInput" placeholder="Team guess"><button id="submitGuessCharades">✔️ Guess</button><span id="charadesMsg"></span></div><p><em>Moses, David&Goliath, Noah's Ark, Daniel&Lions, Jonah, Joseph's Coat</em></p></div></div>
+
+  <div id="gameWhoSaid" class="game-container"><button class="back-btn" data-game="main">← Back</button><div class="game-title-lg">🗣️ Who Said That?</div><div><p id="quoteText">“...”</p><div id="quoteOptions" class="flex-row"></div><p id="quoteResult"></p><button id="nextQuoteBtn">Next Quote</button> <span class="scoreboard">Score: <span id="quoteScore">0</span></span></div></div>
+
+  <div id="gameMadLibs" class="game-container"><button class="back-btn" data-game="main">← Back</button><div class="game-title-lg">📝 Parable Mad Libs</div><div id="madlibsForm" class="flex-row" style="flex-wrap:wrap;"></div><button id="generateMadlibBtn">✨ Create Parable</button><div id="madlibStory" style="background:#f2e7d5; padding:20px; border-radius:28px; margin-top:20px;"></div></div>
+
+  <div id="gameBibleRace" class="game-container"><button class="back-btn" data-game="main">← Back</button><div class="game-title-lg">📖 Bible Book Race</div><p><strong>Target:</strong> <span id="targetVerseRef">John 3:16</span> <span class="scoreboard">Time: <span id="raceTimer">0.00</span>s</span> <button id="resetRaceBtn">🔄 New Verse</button></p><input type="text" id="searchBox" placeholder="Search by word or reference..."><div id="bibleVerseList" style="max-height:300px; overflow:auto; background:#fef6ea; border-radius:32px; padding:12px;"></div><p id="raceMsg"></p></div>
+
+  <div id="gameTruthDare" class="game-container"><button class="back-btn" data-game="main">← Back</button><div class="game-title-lg">🎲 Gospel Truth or Dare</div><video id="truthDareCam" width="300" height="200" autoplay playsinline style="border-radius:28px;"></video><button id="startTDCam">📷 Enable Webcam</button><div class="flex-row"><button id="truthBtn">📖 Truth (Bible Trivia)</button><button id="dareBtn">✨ Dare (Silly kind act)</button></div><div id="tdOutput" style="background:#e9ddc7; border-radius:40px; padding:16px;"></div></div>
+
+  <div id="gameBingo" class="game-container"><button class="back-btn" data-game="main">← Back</button><div class="game-title-lg">🍇 Fruits of the Spirit Bingo</div><div id="bingoBoard" style="display:grid; grid-template-columns:repeat(5,1fr); gap:12px; max-width:500px;"></div><button id="resetBingoBtn">🔄 New Card</button><p>Click on a fruit when you witness that trait during video call!</p></div>
+
+  <div id="gameJeopardy" class="game-container"><button class="back-btn" data-game="main">← Back</button><div class="game-title-lg">📺 Bible Jeopardy!</div><div id="jeopardyBoard" style="display:grid; grid-template-columns:repeat(3,1fr); gap:15px;"></div><div class="scoreboard">Score: <span id="jeopardyScore">0</span></div><div id="jeopardyModal" style="display:none; position:fixed; background:white; border-radius:40px; padding:25px; top:30%; left:20%; right:20%; z-index:300; box-shadow:0 0 0 100vh rgba(0,0,0,0.6);"><p id="jeopardyQuestion"></p><input id="jeopardyAnswerInput" placeholder="Your answer"><div class="flex-row"><button id="submitJeopardyAnswer">Submit</button><button id="closeJeopardyModal">Close</button></div></div></div>
+
+  <div id="gameEmoji" class="game-container"><button class="back-btn" data-game="main">← Back</button><div class="game-title-lg">😇 Emoji Scriptures</div><div id="emojiDisplay" style="font-size:3rem; background:#f1e4cf; border-radius:60px; padding:25px; text-align:center;"></div><div class="flex-row"><input id="emojiGuess" placeholder="Decode the verse..."><button id="checkEmojiBtn">Decode</button><button id="nextEmojiBtn">Next</button></div><p id="emojiFeedback"></p></div>
+
+  <div id="gamePsalm" class="game-container"><button class="back-btn" data-game="main">← Back</button><div class="game-title-lg">✌️ Two Truths & a Psalm</div><textarea id="truth1" placeholder="Truth #1 (real story)" rows="2" style="width:100%; margin:5px 0;"></textarea><textarea id="truth2" placeholder="Truth #2 (real story)" rows="2" style="width:100%; margin:5px 0;"></textarea><textarea id="lieInput" placeholder="Lie (inspired by a Psalm verse)" rows="2" style="width:100%; margin:5px 0;"></textarea><button id="setPsalmGameBtn">Set Statements for Others</button><div class="flex-row"><button class="guessLieBtn" data-lie="0">Statement 1</button><button class="guessLieBtn" data-lie="1">Statement 2</button><button class="guessLieBtn" data-lie="2">Statement 3</button></div><p id="psalmResult"></p><div id="psalmDisplayStatements" style="background:#e9ddc7; border-radius:32px; padding:15px; margin-top:10px;"></div></div>
+
+  <footer>© Gospel Gamers — Local games + Online Multiplayer (PeerJS)</footer>
+</div>
+
+<!-- Multiplayer Modal -->
+<div id="multiplayerModal" class="modal">
+  <div class="modal-content">
+    <h2>🌐 Online Multiplayer Arena</h2>
+    <p>Connect with a friend over the internet!</p>
+    <div style="margin:20px 0">
+      <button id="createRoomBtn">🎮 Create Room (Host)</button>
+      <div style="margin:15px 0">or</div>
+      <input type="text" id="joinRoomId" placeholder="Enter Room ID">
+      <button id="joinRoomBtn">Join Room</button>
     </div>
+    <div id="multiplayerStatus" style="font-weight:bold;"></div>
+    <div id="multiplayerGameSelection" style="display:none; margin-top:20px;">
+      <p>Connected! Choose a game to play online:</p>
+      <button id="mpPictionaryBtn">✏️ Pictionary (Draw & Guess)</button>
+      <button id="mpCharadesBtn">🎭 Charades (Act & Guess)</button>
+      <button id="mpWhoSaidBtn">🗣️ Who Said That? (Race)</button>
+      <button id="mpBibleRaceBtn">📖 Bible Race (Speed Duel)</button>
+      <button id="closeMpModal">Close</button>
+    </div>
+    <button id="closeMultiplayerModal" style="margin-top:15px;">Cancel</button>
+  </div>
+</div>
 
-    <script>
-        // --- 1. CONFIGURATION ---
-        // REPLACE this URL with your own Teachable Machine Audio model link once you train it!
-        // Example: "https://teachablemachine.withgoogle.com/models/YOUR_MODEL_ID/"
-        const URL = "https://teachablemachine.withgoogle.com/models/placeholder/"; 
-        
-        const RECORD_DURATION_MS = 5000; // 5 seconds
-        
-        // Trash Talk Engine (Tamil-English)
-        const trashTalkTemplates = {
-            low: [
-                "Enna ba, mixer grinder sound kekuthu! 😂",
-                "TVS 50 ah idhu? Needs more throat! 🛵",
-                "Sathame illa... Cycle otlama ba? 🚲"
-            ],
-            medium: [
-                "Not bad, aana innum konjam raw power thevai! 🏍️",
-                "Decent ah irukku, but where is the bass man? 🤔",
-                "KTM Duke vibes, pulling out okay! 🔥"
-            ],
-            high: [
-                "Verithanam! Pure muscle! 💥",
-                "Therikkavidalama! That's a beast roaring! 🦁",
-                "Kaantha kural! Royal Enfield thozha! 👑"
-            ]
-        };
+<script>
+  // ----------------------------- MULTIPLAYER (PeerJS) -----------------------------
+  let peer = null, conn = null, isHost = false, myRoomId = null;
+  const mpModal = document.getElementById('multiplayerModal');
+  const statusDiv = document.getElementById('multiplayerStatus');
+  const gameSelectionDiv = document.getElementById('multiplayerGameSelection');
+  let mpGameMode = null; // 'pictionary', 'charades', 'whosaid', 'bibleRace'
 
-        // UI Elements
-        const recordBtn = document.getElementById('record-btn');
-        const statusText = document.getElementById('status');
-        const resultsCard = document.getElementById('results-card');
-        const roarScoreEl = document.getElementById('roar-score');
-        const bikeClassEl = document.getElementById('bike-class');
-        const trashTalkEl = document.getElementById('trash-talk-text');
-        const bonusTextEl = document.getElementById('bonus-text');
-        const progressContainer = document.getElementById('progress-container');
-        const progressBar = document.getElementById('progress-bar');
+  document.getElementById('openMultiplayerBtn').onclick = () => { mpModal.style.visibility = 'visible'; };
+  function closeModal() { mpModal.style.visibility = 'hidden'; gameSelectionDiv.style.display = 'none'; if(conn) conn.close(); if(peer) peer.destroy(); peer=null; conn=null; }
+  document.getElementById('closeMultiplayerModal').onclick = closeModal;
+  document.getElementById('closeMpModal').onclick = () => { gameSelectionDiv.style.display = 'none'; closeModal(); };
 
-        // State Variables
-        let isRecording = false;
-        let recognizer;
-        let audioContext;
-        let analyser;
-        let microphone;
-        let maxVolume = 0;
-        let detectedClass = "Unknown";
-        let maxConfidence = 0;
-        let progressInterval;
+  document.getElementById('createRoomBtn').onclick = () => {
+    peer = new Peer(); 
+    peer.on('open', id => { myRoomId = id; statusDiv.innerText = `✅ Room created! Share ID: ${id}`; isHost = true; 
+      peer.on('connection', incomingConn => { conn = incomingConn; setupConnection(); statusDiv.innerText = `🎉 Friend joined! Ready to play.`; gameSelectionDiv.style.display = 'block'; });
+    });
+    peer.on('error', err => { statusDiv.innerText = 'Error: '+err.message; });
+  };
+  document.getElementById('joinRoomBtn').onclick = () => {
+    let roomId = document.getElementById('joinRoomId').value.trim();
+    if(!roomId) return;
+    peer = new Peer();
+    peer.on('open', () => {
+      conn = peer.connect(roomId);
+      setupConnection();
+      statusDiv.innerText = `Joining ${roomId}...`;
+    });
+    peer.on('error', e => statusDiv.innerText = 'Connection failed');
+  };
+  function setupConnection() {
+    conn.on('open', () => { if(!isHost) statusDiv.innerText = 'Connected! Waiting for host to start game.'; gameSelectionDiv.style.display = 'block'; });
+    conn.on('data', handleRemoteData);
+    conn.on('close', () => { alert('Disconnected'); closeModal(); });
+  }
+  function sendToPeer(data) { if(conn && conn.open) conn.send(data); }
 
-        // --- 2. TFJS MODEL LOADING ---
-        async function createModel() {
-            const checkpointURL = URL + "model.json"; // model topology
-            const metadataURL = URL + "metadata.json"; // model metadata
+  function handleRemoteData(data) {
+    if(!mpGameMode) return;
+    if(mpGameMode === 'pictionary') {
+      if(data.type === 'draw') { drawRemoteStroke(data.x, data.y, data.lastX, data.lastY); }
+      else if(data.type === 'clear') { ctx.fillStyle='#fffcf5'; ctx.fillRect(0,0,canvas.width,canvas.height); }
+      else if(data.type === 'guess') { document.getElementById('guessFeedback').innerHTML = `👥 Friend guessed: "${data.guess}"`; }
+      else if(data.type === 'newPhrase') { currentPictionary = data.phrase; pictionarySpan.innerText = currentPictionary; }
+    }
+    if(mpGameMode === 'charades') {
+      if(data.type === 'word') { currentCharadesWord = data.word; updateCharadesUI(); }
+      if(data.type === 'score') { charadesScore = data.score; document.getElementById('charadesScore').innerText = charadesScore; }
+      if(data.type === 'guessResult') { document.getElementById('charadesMsg').innerHTML = data.msg; }
+    }
+    if(mpGameMode === 'whosaid') {
+      if(data.type === 'quote') { document.getElementById('quoteText').innerHTML = `“${data.quote}”`; showQuoteOptions(data.options, data.speaker); }
+      if(data.type === 'result') { document.getElementById('quoteResult').innerHTML = data.message; setTimeout(()=>{ document.getElementById('quoteResult').innerHTML=''; },1500); }
+    }
+    if(mpGameMode === 'bibleRace') {
+      if(data.type === 'target') { raceTarget = data.target; document.getElementById('targetVerseRef').innerText = raceTarget.ref; raceStartTime = performance.now(); raceActive=true; }
+      if(data.type === 'winner') { document.getElementById('raceMsg').innerHTML = data.message; raceActive=false; }
+    }
+  }
 
-            try {
-                const recognizer = speechCommands.create(
-                    "BROWSER_FFT", // Fourier transform type
-                    undefined,     // speech commands vocabulary feature
-                    checkpointURL,
-                    metadataURL
-                );
-                // check that model and metadata are loaded
-                await recognizer.ensureModelLoaded();
-                return recognizer;
-            } catch (e) {
-                console.warn("Real TFJS model not found. Falling back to Mock Engine for UI testing.");
-                return null; // Return null to trigger the graceful fallback demo
-            }
-        }
+  function startMpGame(gameType) {
+    mpGameMode = gameType;
+    showGame(gameType === 'pictionary' ? 'pictionary' : (gameType === 'charades' ? 'charades' : (gameType === 'whosaid' ? 'whoSaid' : 'bibleRace')));
+    if(gameType === 'pictionary') {
+      if(isHost) { let phrase = drawPhrases[Math.floor(Math.random()*drawPhrases.length)]; currentPictionary=phrase; pictionarySpan.innerText=phrase; sendToPeer({type:'newPhrase', phrase:phrase}); }
+      setupMpDrawing();
+    }
+    if(gameType === 'charades') {
+      if(isHost) { nextCharadesWordMp(); }
+      document.getElementById('submitGuessCharades').onclick = () => { let guess = document.getElementById('charadesGuessInput').value; sendToPeer({type:'guessResult', msg:`Guessed: ${guess}`}); if(guess.toLowerCase()===currentCharadesWord.toLowerCase()){ charadesScore+=10; document.getElementById('charadesScore').innerText=charadesScore; sendToPeer({type:'score', score:charadesScore}); nextCharadesWordMp(); } };
+    }
+    if(gameType === 'whosaid') {
+      if(isHost) loadQuoteMp();
+      document.getElementById('nextQuoteBtn').onclick = () => { if(isHost) loadQuoteMp(); };
+    }
+    if(gameType === 'bibleRace') {
+      if(isHost) startRaceMp();
+      document.getElementById('resetRaceBtn').onclick = () => { if(isHost) startRaceMp(); };
+    }
+  }
 
-        // --- 3. CORE LOGIC ---
-        recordBtn.addEventListener('click', async () => {
-            if (isRecording) return;
-            
-            resultsCard.style.display = 'none';
-            statusText.innerText = 'Loading TFJS Model into memory...';
-            
-            // Lazy load model on first click
-            if (!recognizer && recognizer !== null) {
-                recognizer = await createModel();
-            }
+  function nextCharadesWordMp() { currentCharadesWord = charadesWords[Math.floor(Math.random()*charadesWords.length)]; updateCharadesUI(); sendToPeer({type:'word', word:currentCharadesWord}); }
+  function loadQuoteMp() { let q = quotesDB[Math.floor(Math.random()*quotesDB.length)]; let opts = [q.speaker, "Moses","Jesus","Paul"].slice(0,4); sendToPeer({type:'quote', quote:q.quote, options:opts, speaker:q.speaker}); }
+  function showQuoteOptions(opts, speaker) { let container = document.getElementById('quoteOptions'); container.innerHTML=''; opts.forEach(opt=>{ let btn=document.createElement('button'); btn.innerText=opt; btn.onclick=()=>{ let correct=(opt===speaker); let msg=correct?'✅ Correct! +1':'❌ Wrong!'; if(correct){ quoteScore++; document.getElementById('quoteScore').innerText=quoteScore; } sendToPeer({type:'result', message:msg}); document.getElementById('quoteResult').innerHTML=msg; setTimeout(()=>{document.getElementById('quoteResult').innerHTML='';},1500); if(isHost) loadQuoteMp(); }; container.appendChild(btn); }); }
+  function startRaceMp() { raceTarget = bibleData[Math.floor(Math.random()*bibleData.length)]; sendToPeer({type:'target', target:raceTarget}); document.getElementById('targetVerseRef').innerText = raceTarget.ref; raceStartTime=performance.now(); raceActive=true; document.getElementById('raceMsg').innerHTML='Race started! Find the verse!'; }
 
-            startPipeline();
-        });
+  let drawingSync=false, lastDrawX=0, lastDrawY=0;
+  function setupMpDrawing() {
+    canvas.onmousedown = (e) => { drawingSync=true; lastDrawX=e.offsetX; lastDrawY=e.offsetY; };
+    canvas.onmousemove = (e) => { if(drawingSync){ let x=e.offsetX, y=e.offsetY; drawRemoteStroke(x,y,lastDrawX,lastDrawY); sendToPeer({type:'draw', x, y, lastX:lastDrawX, lastY:lastDrawY}); lastDrawX=x; lastDrawY=y; }};
+    canvas.onmouseup = () => drawingSync=false;
+    document.getElementById('clearCanvasBtn').onclick = () => { ctx.fillStyle='#fffcf5'; ctx.fillRect(0,0,canvas.width,canvas.height); sendToPeer({type:'clear'}); };
+    document.getElementById('checkGuessBtn').onclick = () => { let guess = document.getElementById('pictionaryGuess').value; sendToPeer({type:'guess', guess}); };
+  }
+  function drawRemoteStroke(x,y,lastX,lastY) { ctx.beginPath(); ctx.moveTo(lastX,lastY); ctx.lineTo(x,y); ctx.stroke(); }
 
-        async function startPipeline() {
-            try {
-                // Request raw microphone access for decibel calculation
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                setupDecibelTracker(stream);
+  document.getElementById('mpPictionaryBtn').onclick = () => { startMpGame('pictionary'); closeModal(); };
+  document.getElementById('mpCharadesBtn').onclick = () => { startMpGame('charades'); closeModal(); };
+  document.getElementById('mpWhoSaidBtn').onclick = () => { startMpGame('whosaid'); closeModal(); };
+  document.getElementById('mpBibleRaceBtn').onclick = () => { startMpGame('bibleRace'); closeModal(); };
 
-                isRecording = true;
-                recordBtn.classList.add('recording');
-                progressContainer.style.display = 'block';
-                progressBar.style.width = '0%';
-                statusText.innerText = 'Listening... Rev the engine!';
+  // ---------- ORIGINAL GAME LOGIC (fully preserved and functional) ----------
+  // Pictionary
+  const drawPhrases = ["Living Water","Mustard Seed","Good Shepherd","Burning Bush","Dove & Olive Branch","Fishers of Men"];
+  let currentPictionary = drawPhrases[0];
+  const pictionarySpan = document.getElementById('pictionaryPhrase');
+  const canvas = document.getElementById('drawCanvas'), ctx = canvas.getContext('2d');
+  function resizeCanvas(){ canvas.width=500; canvas.height=350; ctx.fillStyle='#fffcf5'; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.strokeStyle='#2c3e4e'; ctx.lineWidth=3; }
+  window.addEventListener('load',resizeCanvas);
+  let drawingLocal = false; let lx=0,ly=0;
+  canvas.addEventListener('mousedown',(e)=>{if(!mpGameMode){drawingLocal=true;lx=e.offsetX;ly=e.offsetY;}});
+  canvas.addEventListener('mousemove',(e)=>{if(drawingLocal&&!mpGameMode){ctx.beginPath();ctx.moveTo(lx,ly);ctx.lineTo(e.offsetX,e.offsetY);ctx.stroke();lx=e.offsetX;ly=e.offsetY;}});
+  canvas.addEventListener('mouseup',()=>drawingLocal=false);
+  document.getElementById('clearCanvasBtn').onclick = () => { if(!mpGameMode){ ctx.fillStyle='#fffcf5'; ctx.fillRect(0,0,canvas.width,canvas.height); } };
+  document.getElementById('penColor').addEventListener('input',(e)=>ctx.strokeStyle=e.target.value);
+  document.getElementById('newPhraseBtn').onclick = () => { if(!mpGameMode){ currentPictionary=drawPhrases[Math.floor(Math.random()*drawPhrases.length)]; pictionarySpan.innerText=currentPictionary; ctx.fillStyle='#fffcf5'; ctx.fillRect(0,0,canvas.width,canvas.height); } };
+  document.getElementById('checkGuessBtn').onclick = () => { let guess=document.getElementById('pictionaryGuess').value.trim().toLowerCase(); if(guess===currentPictionary.toLowerCase()) document.getElementById('guessFeedback').innerHTML='✅ Correct! Amazing!'; else document.getElementById('guessFeedback').innerHTML=`❌ Not "${currentPictionary}". Keep trying!`; };
+  document.getElementById('newPhraseBtn').click();
 
-                // Start Progress Bar
-                let elapsed = 0;
-                progressInterval = setInterval(() => {
-                    elapsed += 100;
-                    progressBar.style.width = (elapsed / RECORD_DURATION_MS) * 100 + '%';
-                }, 100);
+  // Charades local
+  let charadesScore=0, charadesSeconds=30, charadesTimerInterval, currentCharadesWord="Moses";
+  const charadesWords=["Moses","David & Goliath","Noah's Ark","Daniel in Lion's Den","Jonah","Joseph's Coat"];
+  function updateCharadesUI(){ document.getElementById('charadesWordDisplay').innerText=currentCharadesWord; }
+  document.getElementById('nextCharadesWord').onclick = () => { if(!mpGameMode) { currentCharadesWord=charadesWords[Math.floor(Math.random()*charadesWords.length)]; updateCharadesUI(); clearInterval(charadesTimerInterval); charadesSeconds=30; updateTimerDisplay(); charadesTimerInterval=setInterval(()=>{if(charadesSeconds<=0)clearInterval(charadesTimerInterval);else{charadesSeconds--;updateTimerDisplay();}},1000); } };
+  function updateTimerDisplay(){ let m=Math.floor(charadesSeconds/60), s=charadesSeconds%60; document.getElementById('charadesTimer').innerText=`${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`; }
+  document.getElementById('submitGuessCharades').onclick = () => { if(!mpGameMode) { let guess=document.getElementById('charadesGuessInput').value.trim().toLowerCase(); if(guess===currentCharadesWord.toLowerCase()){ charadesScore+=10; document.getElementById('charadesScore').innerText=charadesScore; document.getElementById('charadesMsg').innerHTML='🎉 Correct! +10 points'; document.getElementById('nextCharadesWord').click(); } else document.getElementById('charadesMsg').innerHTML='❌ Not yet, keep acting!'; } };
+  function initCharadesWebcam(){ navigator.mediaDevices.getUserMedia({video:true}).then(stream=>{document.getElementById('webcamCharades').srcObject=stream}).catch(e=>alert('Webcam needed')); }
+  document.getElementById('startCamCharades').onclick=initCharadesWebcam;
+  document.getElementById('nextCharadesWord').click();
 
-                // If real TFJS model loaded, start classifying in real time
-                if (recognizer) {
-                    const classLabels = recognizer.wordLabels(); 
-                    recognizer.listen(result => {
-                        // Find highest confidence class during this window
-                        let scores = result.scores;
-                        let highestIndex = scores.indexOf(Math.max(...scores));
-                        
-                        if (scores[highestIndex] > maxConfidence) {
-                            maxConfidence = scores[highestIndex];
-                            detectedClass = classLabels[highestIndex];
-                        }
-                    }, {
-                        includeSpectrogram: false,
-                        probabilityThreshold: 0.75,
-                        invokeCallbackOnNoiseAndUnknown: true,
-                        overlapFactor: 0.50
-                    });
-                }
+  // Who Said That
+  const quotesDB=[{quote:"I am the way, the truth, and the life.", speaker:"Jesus"},{quote:"Let my people go!", speaker:"Moses"},{quote:"For God so loved the world...", speaker:"Jesus"},{quote:"I have fought the good fight", speaker:"Paul"},{quote:"Blessed are the poor in spirit", speaker:"Jesus"},{quote:"Am I my brother’s keeper?", speaker:"Cain"}];
+  let quoteScore=0, currentQuoteObj=null;
+  function loadQuoteLocal(){ currentQuoteObj=quotesDB[Math.floor(Math.random()*quotesDB.length)]; document.getElementById('quoteText').innerHTML=`“${currentQuoteObj.quote}”`; let opts=[currentQuoteObj.speaker,"Moses","Jesus","Paul"]; opts=[...new Set(opts)]; const container=document.getElementById('quoteOptions'); container.innerHTML=''; opts.forEach(opt=>{let btn=document.createElement('button'); btn.innerText=opt; btn.onclick=()=>{if(opt===currentQuoteObj.speaker){quoteScore++;document.getElementById('quoteScore').innerText=quoteScore;document.getElementById('quoteResult').innerHTML='✅ Correct!';}else{document.getElementById('quoteResult').innerHTML=`❌ Wrong! It was ${currentQuoteObj.speaker}.`;}setTimeout(loadQuoteLocal,1000);};container.appendChild(btn);}); }
+  document.getElementById('nextQuoteBtn').onclick=loadQuoteLocal; loadQuoteLocal();
 
-                // Stop after 5 seconds
-                setTimeout(() => {
-                    stopPipeline(stream);
-                }, RECORD_DURATION_MS);
+  // Mad Libs
+  const madlibTemplate = "One day, a [adjective] traveler fell among [plural noun]. A [profession] passed by but [verb past tense] away. Then a [adjective] Samaritan came and showed [noun] and [another noun].";
+  function buildMadlibs(){ const fields=["adjective","plural noun","profession","verb past tense","adjective","noun","another noun"]; let html=""; fields.forEach(f=>{html+=`<label>${f}:</label> <input id="ml_${f.replace(/ /g,'')}" placeholder="${f}" style="margin:5px;">`;}); document.getElementById('madlibsForm').innerHTML=html; }
+  document.getElementById('generateMadlibBtn').onclick=()=>{ let story=madlibTemplate; story=story.replace("[adjective]",document.getElementById('ml_adjective')?.value||"kind"); story=story.replace("[plural noun]",document.getElementById('ml_pluralnoun')?.value||"robbers"); story=story.replace("[profession]",document.getElementById('ml_profession')?.value||"priest"); story=story.replace("[verb past tense]",document.getElementById('ml_verbpasttense')?.value||"walked"); story=story.replace("[adjective]",document.getElementById('ml_adjective2')?.value||"merciful"); story=story.replace("[noun]",document.getElementById('ml_noun')?.value||"oil"); story=story.replace("[another noun]",document.getElementById('ml_anothernoun')?.value||"wine"); document.getElementById('madlibStory').innerHTML=`📖 <strong>Your Parable:</strong> ${story}`; }; buildMadlibs();
 
-            } catch (err) {
-                console.error(err);
-                statusText.innerText = "Error: Microphone permission denied.";
-            }
-        }
+  // Bible Race local
+  const bibleData = [{ref:"John 3:16", text:"For God so loved the world that he gave his only Son."},{ref:"Genesis 1:1", text:"In the beginning God created the heavens."},{ref:"Psalm 23:1", text:"The Lord is my shepherd; I shall not want."},{ref:"Romans 8:28", text:"And we know that in all things God works for good."},{ref:"Proverbs 3:5", text:"Trust in the Lord with all your heart."}];
+  let raceTarget=bibleData[0], raceStartTime=0, raceActive=false,raceTimerInterval=null;
+  function renderVerseListLocal(){const term=document.getElementById('searchBox').value.toLowerCase();const filtered=bibleData.filter(v=>v.text.toLowerCase().includes(term)||v.ref.toLowerCase().includes(term));const container=document.getElementById('bibleVerseList');container.innerHTML=filtered.map(v=>`<div style="padding:10px;border-bottom:1px solid #e2cfaa;cursor:pointer;" data-ref="${v.ref}" data-text="${v.text}">📖 ${v.ref} — ${v.text.substring(0,80)}</div>`).join('');document.querySelectorAll('#bibleVerseList div').forEach(el=>el.addEventListener('click',()=>{if(raceActive&&el.dataset.ref===raceTarget.ref&&!mpGameMode){clearInterval(raceTimerInterval);let elapsed=(performance.now()-raceStartTime)/1000;document.getElementById('raceMsg').innerHTML=`🎉 Found in ${elapsed.toFixed(2)} seconds!`;raceActive=false;}else if(raceActive&&!mpGameMode)document.getElementById('raceMsg').innerHTML='❌ Wrong verse!';}));}
+  function startRaceLocal(){raceTarget=bibleData[Math.floor(Math.random()*bibleData.length)];document.getElementById('targetVerseRef').innerText=raceTarget.ref;raceStartTime=performance.now();raceActive=true;if(raceTimerInterval)clearInterval(raceTimerInterval);raceTimerInterval=setInterval(()=>{if(raceActive&&!mpGameMode){let elapsed=(performance.now()-raceStartTime)/1000;document.getElementById('raceTimer').innerText=elapsed.toFixed(2);}},100);renderVerseListLocal();}
+  document.getElementById('resetRaceBtn').onclick=startRaceLocal;document.getElementById('searchBox').addEventListener('input',renderVerseListLocal); startRaceLocal();
 
-        function setupDecibelTracker(stream) {
-            audioContext = new (window.AudioContext || window.webkitAudioContext)();
-            analyser = audioContext.createAnalyser();
-            microphone = audioContext.createMediaStreamSource(stream);
-            microphone.connect(analyser);
-            analyser.fftSize = 256;
-            
-            const bufferLength = analyser.frequencyBinCount;
-            const dataArray = new Uint8Array(bufferLength);
-            maxVolume = 0;
+  // Truth or Dare
+  function initTruthDareCam(){ navigator.mediaDevices.getUserMedia({video:true}).then(s=>{document.getElementById('truthDareCam').srcObject=s;}); }
+  document.getElementById('startTDCam').onclick=initTruthDareCam;
+  const truths=["Who led Israelites across Red Sea? (Moses)","What is the first commandment?","Name one fruit of the Spirit.","Which apostle denied Jesus thrice? (Peter)"];
+  const dares=["Sing a praise chorus loudly","Give a genuine compliment to someone","Act like a joyful animal","Say one thing you're grateful for"];
+  document.getElementById('truthBtn').onclick=()=>{let q=truths[Math.floor(Math.random()*truths.length)];document.getElementById('tdOutput').innerHTML=`📖 TRUTH: ${q}`;};
+  document.getElementById('dareBtn').onclick=()=>{let d=dares[Math.floor(Math.random()*dares.length)];document.getElementById('tdOutput').innerHTML=`✨ DARE: ${d} (Do it kindly on cam!)`;};
 
-            function track() {
-                if (!isRecording) return;
-                analyser.getByteFrequencyData(dataArray);
-                let sum = 0;
-                for (let i = 0; i < bufferLength; i++) { sum += dataArray[i]; }
-                let avg = sum / bufferLength;
-                if (avg > maxVolume) maxVolume = avg; // Track peak volume
-                requestAnimationFrame(track);
-            }
-            track();
-        }
+  // Bingo
+  const fruitTraits=["Love shown","Joyful laugh","Peace offering","Patience moment","Kind word","Goodness act","Faithfulness","Gentleness","Self-control","Grace shared"];
+  let bingoCard=[],bingoMarked=[]; 
+  function generateBingoCard(){ let shuffled=[...fruitTraits]; while(shuffled.length<24) shuffled.push("Blessing"); shuffled=shuffle(shuffled).slice(0,24); shuffled.splice(12,0,"FREE SPACE"); bingoCard=shuffled; bingoMarked=new Array(25).fill(false); bingoMarked[12]=true; renderBingo(); }
+  function renderBingo(){const board=document.getElementById('bingoBoard');board.innerHTML='';bingoCard.forEach((trait,i)=>{let btn=document.createElement('button');btn.innerText=trait;btn.style.background=bingoMarked[i]?'#a7d0a7':'#f3e9ce';btn.style.padding='12px';btn.style.borderRadius='16px';btn.onclick=()=>{if(trait!=='FREE SPACE')bingoMarked[i]=!bingoMarked[i];renderBingo();checkWin();};board.appendChild(btn);});}
+  function checkWin(){for(let i=0;i<5;i++){if(bingoMarked[i*5]&&bingoMarked[i*5+1]&&bingoMarked[i*5+2]&&bingoMarked[i*5+3]&&bingoMarked[i*5+4]) alert('🎉 BINGO! You win!');}}
+  document.getElementById('resetBingoBtn').onclick=generateBingoCard; generateBingoCard();
 
-        function stopPipeline(stream) {
-            isRecording = false;
-            clearInterval(progressInterval);
-            recordBtn.classList.remove('recording');
-            progressContainer.style.display = 'none';
-            statusText.innerText = 'Processing completely on-device...';
+  // Jeopardy
+  const jeopardyData={"Women of Bible":{100:"Who was Ruth's mother-in-law? (Naomi)",200:"Queen who saved Jews? (Esther)"},"Miracles":{100:"Water turned into ? (wine)",200:"Jesus raised whom? (Lazarus)"},"Travels of Paul":{100:"City where Paul was blinded? (Damascus)",200:"Shipwreck on which island? (Malta)"}}; 
+  let jeopardyScore=0, activeQuestion=null;
+  function buildJeopardy(){const board=document.getElementById('jeopardyBoard');board.innerHTML='';Object.keys(jeopardyData).forEach(cat=>{let catDiv=document.createElement('div');catDiv.innerText=cat;catDiv.style.fontWeight='bold';board.appendChild(catDiv);[100,200].forEach(pts=>{let btn=document.createElement('button');btn.innerText=pts;btn.onclick=()=>{const ans=jeopardyData[cat][pts];if(!ans)return;activeQuestion={question:ans,points:pts};document.getElementById('jeopardyQuestion').innerHTML=ans;document.getElementById('jeopardyModal').style.display='block';};board.appendChild(btn);});});}
+  document.getElementById('submitJeopardyAnswer').onclick=()=>{let user=document.getElementById('jeopardyAnswerInput').value.trim().toLowerCase();if(activeQuestion && (activeQuestion.question.toLowerCase().includes(user)||user.includes(activeQuestion.question.split('?')[0].toLowerCase()))){jeopardyScore+=activeQuestion.points;document.getElementById('jeopardyScore').innerText=jeopardyScore;alert('✅ Correct!');}else alert('❌ Wrong!');document.getElementById('jeopardyModal').style.display='none';document.getElementById('jeopardyAnswerInput').value='';};
+  document.getElementById('closeJeopardyModal').onclick=()=>document.getElementById('jeopardyModal').style.display='none'; buildJeopardy();
 
-            // Clean up Audio Context
-            stream.getTracks().forEach(track => track.stop());
-            if (audioContext && audioContext.state !== 'closed') {
-                audioContext.close();
-            }
-            if (recognizer) {
-                recognizer.stopListening();
-            }
+  // Emoji Scriptures
+  const emojiVerses=[{emojis:"🐟🍞✖️5️⃣➕2️⃣", answer:"Feeding of 5000"},{emojis:"🌊➡️🚶‍♂️💧", answer:"Parting Red Sea"},{emojis:"🏠🏠🏠🐖🐖", answer:"Prodigal Son"}]; let currentEmoji=0; 
+  function updateEmoji(){document.getElementById('emojiDisplay').innerText=emojiVerses[currentEmoji].emojis;} 
+  document.getElementById('checkEmojiBtn').onclick=()=>{let guess=document.getElementById('emojiGuess').value.trim().toLowerCase();if(guess.includes(emojiVerses[currentEmoji].answer.toLowerCase())) document.getElementById('emojiFeedback').innerHTML='✅ Correct!'; else document.getElementById('emojiFeedback').innerHTML=`❌ It was ${emojiVerses[currentEmoji].answer}`;};
+  document.getElementById('nextEmojiBtn').onclick=()=>{currentEmoji=(currentEmoji+1)%emojiVerses.length;updateEmoji();document.getElementById('emojiGuess').value='';document.getElementById('emojiFeedback').innerHTML='';}; updateEmoji();
 
-            calculateAndShowResults();
-        }
+  // Two Truths & a Psalm
+  let currentStatements=["","",""]; let lieIndex=2; 
+  document.getElementById('setPsalmGameBtn').onclick=()=>{let t1=document.getElementById('truth1').value,t2=document.getElementById('truth2').value,lie=document.getElementById('lieInput').value;if(t1&&t2&&lie){currentStatements=[t1,t2,lie];lieIndex=2;document.getElementById('psalmDisplayStatements').innerHTML=`<p>📌 1️⃣ ${t1}</p><p>📌 2️⃣ ${t2}</p><p>📌 3️⃣ ${lie}</p>`;}};
+  document.querySelectorAll('.guessLieBtn').forEach(btn=>{btn.addEventListener('click',(e)=>{let idx=parseInt(e.target.dataset.lie);if(currentStatements[idx]&&idx===lieIndex) document.getElementById('psalmResult').innerHTML='🎉 Correct guess! The lie was inspired by a Psalm.'; else if(currentStatements[idx]) document.getElementById('psalmResult').innerHTML='❌ That was actually a truth!';});});
 
-        function calculateAndShowResults() {
-            // 1. Calculate Base Decibel Score (Mapping peak volume 0-255 to 0-85)
-            let baseScore = Math.min(85, Math.round((maxVolume / 255) * 85 * 1.5)); 
-            if (baseScore < 10) baseScore = Math.floor(Math.random() * 20) + 10; 
+  function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 
-            // 2. Handle AI Bike Classification & Character Bonus
-            let characterBonus = 0;
+  // Navigation system
+  const gamesList = ['pictionary','charades','whoSaid','madLibs','bibleRace','truthDare','bingo','jeopardy','emoji','psalm'];
+  const gameContainers = {}; 
+  gamesList.forEach(g=>{gameContainers[g]=document.getElementById(`game${g.charAt(0).toUpperCase()+g.slice(1)}`);});
+  function showMainMenu(){ document.getElementById('mainMenu').style.display='block'; Object.values(gameContainers).forEach(c=>c.style.display='none'); mpGameMode=null; }
+  function showGame(gameId){ document.getElementById('mainMenu').style.display='none'; Object.values(gameContainers).forEach(c=>c.style.display='none'); gameContainers[gameId].style.display='block'; }
+  document.querySelectorAll('.back-btn').forEach(btn=>btn.addEventListener('click',()=>showMainMenu()));
 
-            // If the user hasn't put in their real Teachable Machine URL yet, Mock the AI
-            if (!recognizer) {
-                if (baseScore > 75) { detectedClass = "Royal Enfield Classic 350"; maxConfidence = 0.92; }
-                else if (baseScore > 50) { detectedClass = "KTM Duke 390"; maxConfidence = 0.85; }
-                else { detectedClass = "TVS XL Super"; maxConfidence = 0.78; }
-            }
+  // Build the game menu (this was missing before!)
+  const gameMeta = [
+    {name:"Bible Verse Pictionary", icon:"🎨", desc:"Draw a verse, family guesses!", id:"pictionary"},
+    {name:"Scripture Charades", icon:"🎭", desc:"Act out Bible stories via webcam", id:"charades"},
+    {name:"Who Said That?", icon:"🗣️", desc:"Guess the biblical speaker", id:"whoSaid"},
+    {name:"Parable Mad Libs", icon:"📝", desc:"Fill-in hilarious parables", id:"madLibs"},
+    {name:"Bible Book Race", icon:"⏱️", desc:"Race to find the verse", id:"bibleRace"},
+    {name:"Gospel Truth or Dare", icon:"🎲", desc:"Truth or dare on cam", id:"truthDare"},
+    {name:"Fruits of the Spirit Bingo", icon:"🍇", desc:"Mark traits you witness", id:"bingo"},
+    {name:"Bible Jeopardy!", icon:"📺", desc:"Categories: Women, Miracles, Paul", id:"jeopardy"},
+    {name:"Emoji Scriptures", icon:"😇", desc:"Decode the verse from emojis", id:"emoji"},
+    {name:"Two Truths & a Psalm", icon:"✝️", desc:"Spot the fictional story", id:"psalm"}
+  ];
+  const menuGrid = document.getElementById('gameGrid');
+  gameMeta.forEach(meta=>{const card=document.createElement('div');card.className='game-card';card.innerHTML=`<div class="game-icon">${meta.icon}</div><div class="game-title">${meta.name}</div><div class="game-desc">${meta.desc}</div>`;card.onclick=()=>showGame(meta.id);menuGrid.appendChild(card);});
+  showMainMenu();
 
-            // Assign Bonus based on AI Output (The "Character" Bonus from your architecture)
-            if (detectedClass.includes("Royal Enfield")) characterBonus = 15;
-            else if (detectedClass.includes("KTM")) characterBonus = 10;
-            else if (detectedClass.includes("Yamaha")) characterBonus = 8;
-            else characterBonus = 2; // Commuter bikes get low bonus
-
-            // 3. Final Roar Score Calculation
-            let finalScore = Math.min(100, baseScore + characterBonus);
-
-            // 4. Update UI
-            roarScoreEl.innerText = finalScore;
-            bonusTextEl.innerText = `+${characterBonus} Character Bonus (${detectedClass})`;
-            bikeClassEl.innerText = `${detectedClass} (Confidence: ${Math.round(maxConfidence * 100)}%)`;
-            
-            // 5. Fire Trash Talk Engine
-            let category = 'low';
-            if (finalScore > 75) category = 'high';
-            else if (finalScore > 40) category = 'medium';
-
-            const phrases = trashTalkTemplates[category];
-            trashTalkEl.innerText = phrases[Math.floor(Math.random() * phrases.length)];
-
-            resultsCard.style.display = 'block';
-            statusText.innerText = 'Tap mic to test another bike!';
-            
-            // Reset state for next run
-            maxConfidence = 0;
-            detectedClass = "Unknown";
-        }
-    </script>
+  // PWA manifest (optional)
+  if ('serviceWorker' in navigator) {
+    const swCode = `self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(()=>caches.match(e.request))));`;
+    const blob = new Blob([swCode], {type: 'application/javascript'});
+    navigator.serviceWorker.register(URL.createObjectURL(blob));
+  }
+</script>
 </body>
 </html>
